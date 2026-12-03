@@ -3,22 +3,28 @@
  * Draaien met: npm run migrate            (proefdraai: telt alleen)
  *              npm run migrate -- --write (schrijft echt)
  *
- * Nodig in .env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
- * GOOGLE_APPLICATION_CREDENTIALS (pad naar service-account-JSON van Firebase)
- * en OWNER_EMAIL (wordt eigenaar in Firestore).
+ * Nodig in .env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY en OWNER_EMAIL (wordt
+ * eigenaar in Firestore). De service-account-sleutel van Firebase staat als
+ * firebase-service-account.json in de projectmap (of: FIREBASE_SERVICE_ACCOUNT=pad).
  *
  * Id's blijven gelijk, zodat alle verwijzingen kloppen. Alleen sets, feedback en
  * extra oefeningen krijgen een id uit hun sleutel (zie sources/firebase.js).
  * Opnieuw draaien is veilig: het overschrijft dezelfde documenten.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
 const write = process.argv.includes('--write');
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GOOGLE_APPLICATION_CREDENTIALS, OWNER_EMAIL } = process.env;
-for (const [k, v] of Object.entries({ SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GOOGLE_APPLICATION_CREDENTIALS, OWNER_EMAIL })) {
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OWNER_EMAIL } = process.env;
+for (const [k, v] of Object.entries({ SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OWNER_EMAIL })) {
   if (!v) { console.error(`Ontbreekt in .env: ${k}`); process.exit(1); }
+}
+// Bewust niet GOOGLE_APPLICATION_CREDENTIALS: die staat vaak nog van iets anders in de terminal.
+const keyFile = process.env.FIREBASE_SERVICE_ACCOUNT || './firebase-service-account.json';
+if (!existsSync(keyFile)) {
+  console.error(`Sleutelbestand niet gevonden: ${keyFile}\nFirebase -> Project settings -> Service accounts -> Generate new private key, en sla het op als firebase-service-account.json in deze map.`);
+  process.exit(1);
 }
 
 /** Een hele tabel via de REST-API van Supabase, in pagina's van 1000. */
@@ -51,7 +57,7 @@ const TABLES = [
   'session_exercises', 'exercise_logs', 'exercise_feedback', 'schedule_settings',
 ];
 
-const app = initializeApp({ credential: cert(JSON.parse(readFileSync(GOOGLE_APPLICATION_CREDENTIALS, 'utf8'))) });
+const app = initializeApp({ credential: cert(JSON.parse(readFileSync(keyFile, 'utf8'))) });
 const db = getFirestore(app);
 
 console.log(write ? '\nOverzetten naar Firestore…\n' : '\nProefdraai (niets geschreven). Echt: npm run migrate -- --write\n');

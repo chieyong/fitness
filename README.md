@@ -122,8 +122,7 @@ verwijzingen kloppen. Opnieuw draaien is veilig: het overschrijft dezelfde docum
 1. Firebase → Project settings → Service accounts → **Generate new private key**. Bewaar
    het bestand als `firebase-service-account.json` in de projectmap (staat in `.gitignore`).
 2. Zet in `.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project
-   Settings → API), `GOOGLE_APPLICATION_CREDENTIALS=./firebase-service-account.json` en
-   `OWNER_EMAIL` (je Google-adres).
+   Settings → API) en `OWNER_EMAIL` (je Google-adres).
 3. `npm run migrate` — proefdraai: telt per tabel, schrijft niets.
 4. `npm run migrate -- --write` — zet alles over en maakt jou eigenaar.
 5. Netlify-variabelen vervangen (zie Deploy), opnieuw deployen, inloggen, controleren.
