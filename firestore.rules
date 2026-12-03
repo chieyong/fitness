@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Alleen de eigenaar ziet en wijzigt de gegevens. Wie eigenaar is staat in de
+// collectie `owners` (document-id = Google-adres in kleine letters), niet in
+// dit bestand: zo komt geen e-mailadres in de repository.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/owners/$(request.auth.token.email.lower()));
+    }
+
+    // Je mag alleen je eigen eigenaarsdocument lezen (zo weet de app of je
+    // toegang hebt); schrijven kan alleen via de Firebase-console of het script.
+    match /owners/{email} {
+      allow read: if request.auth != null && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
+    match /{collectionName}/{docId} {
+      allow read, write: if isOwner() && collectionName in [
+        'exercises', 'workout_templates', 'template_exercises', 'sessions',
+        'session_exercises', 'exercise_logs', 'exercise_feedback', 'schedule_settings'
+      ];
+    }
+  }
+}

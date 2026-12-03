@@ -1,9 +1,14 @@
 /**
- * Inloggen met Google via Supabase, en de vraag die erop volgt: mag deze
- * gebruiker de echte gegevens zien? Dat beslist de database (is_owner), niet
- * de app -- de app volgt alleen het antwoord.
+ * Inloggen met Google via Firebase, en de vraag die erop volgt: mag deze
+ * gebruiker de echte gegevens zien? Dat beslissen de Firestore-regels (staat
+ * het adres in `owners`?), niet de app -- de app volgt alleen het antwoord.
  */
-import { supabase, isConfigured } from './supabase.js';
+import {
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db, isConfigured } from './firebase.js';
 
 /**
  * Wat de app laat zien, afgeleid uit wat er bekend is. Puur, zodat elke tak
@@ -21,30 +26,50 @@ export function accessFor({ configured, session, owner, error }) {
 export async function resolveAccess() {
   if (!isConfigured) return accessFor({ configured: false });
 
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return accessFor({ configured: true, session: null });
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (!user?.email) return accessFor({ configured: true, session: null });
 
-  const { data, error } = await supabase.rpc('is_owner');
-  return accessFor({ configured: true, session, owner: data, error });
+  const session = { user: { email: user.email } };
+  try {
+    // De regels laten je alleen je eigen eigenaarsdocument lezen.
+    const snap = await getDoc(doc(db, 'owners', user.email.toLowerCase()));
+    return accessFor({ configured: true, session, owner: snap.exists() });
+  } catch (error) {
+    return accessFor({ configured: true, session, error });
+  }
 }
 
-export function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({
-    provider: 'google',
-    // Terug naar dezelfde app, zonder de queryparameters van het scherm.
-    options: { redirectTo: window.location.origin + window.location.pathname },
-  });
+/** Geeft { error } terug, net als voorheen; null als het gelukt is. */
+export async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+    return { error: null };
+  } catch (error) {
+    // Popup geblokkeerd (bijv. als geïnstalleerde app): dan via een redirect.
+    if (error?.code === 'auth/popup-blocked') {
+      await signInWithRedirect(auth, provider);
+      return { error: null };
+    }
+    if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
+      return { error: null };
+    }
+    return { error };
+  }
 }
 
 export function signOut() {
-  return supabase.auth.signOut();
+  return firebaseSignOut(auth);
 }
 
 /** Luistert naar in- en uitloggen; geeft een functie terug om te stoppen. */
 export function onAuthChange(callback) {
   if (!isConfigured) return () => {};
-  // Uitgesteld: een Supabase-aanroep binnen deze callback kan supabase-js laten
-  // vastlopen, en resolveAccess doet er meteen een.
-  const { data } = supabase.auth.onAuthStateChange(() => setTimeout(callback, 0));
-  return () => data.subscription.unsubscribe();
+  let first = true;
+  return onAuthStateChanged(auth, () => {
+    // De eerste melding is de begintoestand; die controleert App al zelf.
+    if (first) { first = false; return; }
+    callback();
+  });
 }

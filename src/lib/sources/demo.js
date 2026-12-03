@@ -1,5 +1,5 @@
 /**
- * Demo-bron: dezelfde functies als de Supabase-bron, maar op tabellen in het
+ * Demo-bron: dezelfde functies als de Firebase-bron, maar op tabellen in het
  * geheugen. Loggen werkt dus gewoon in de demo; na herladen is alles terug bij
  * de gegenereerde gegevens. Er gaat niets naar de database.
  */

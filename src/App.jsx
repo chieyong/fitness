@@ -54,7 +54,7 @@ export default function App() {
       ));
       if (cancelled) return;
       // Eerst de bron, dan pas de schermen: die halen meteen gegevens op.
-      setDataSource(next.mode === 'owner' ? 'supabase' : 'demo', localeRef.current);
+      setDataSource(next.mode === 'owner' ? 'firebase' : 'demo', localeRef.current);
       setAccess(next);
     };
 
@@ -78,7 +78,7 @@ export default function App() {
 
   // Andere taal = een demo met namen in die taal. Hier en niet in een effect:
   // de schermen halen hun gegevens op in hún effect, en dat draait eerder.
-  setDataSource(access.mode === 'owner' ? 'supabase' : 'demo', locale);
+  setDataSource(access.mode === 'owner' ? 'firebase' : 'demo', locale);
 
   // Geen inlogscherm vooraf: een nieuwe bezoeker ziet meteen de demo, met in
   // de balk bovenaan hoe je je eigen trainingen bewaart.

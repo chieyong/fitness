@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoSource, demoStorageKey } from '../src/lib/sources/demo.js';
-import { supabaseSource } from '../src/lib/sources/supabase.js';
+import { firebaseSource } from '../src/lib/sources/firebase.js';
 import * as queries from '../src/lib/queries.js';
 
 const today = '2026-09-13';
 const fresh = () => createDemoSource({ today });
 
-test('demo en Supabase bieden precies dezelfde functies', () => {
-  assert.deepEqual(Object.keys(fresh()).sort(), Object.keys(supabaseSource).sort());
+test('demo en Firebase bieden precies dezelfde functies', () => {
+  assert.deepEqual(Object.keys(fresh()).sort(), Object.keys(firebaseSource).sort());
 });
 
 test('de schakelaar stuurt alle queries naar de gekozen bron', async () => {
@@ -16,8 +16,8 @@ test('de schakelaar stuurt alle queries naar de gekozen bron', async () => {
   assert.equal(queries.dataMode(), 'demo');
   const t = await queries.fetchTemplates();
   assert.deepEqual(t.map((x) => x.id), ['demo-tpl-0', 'demo-tpl-1', 'demo-tpl-2']);
-  queries.setDataSource('supabase');
-  assert.equal(queries.dataMode(), 'supabase');
+  queries.setDataSource('firebase');
+  assert.equal(queries.dataMode(), 'firebase');
 });
 
 test('saveSet werkt als upsert op sessie, oefening en setnummer', async () => {

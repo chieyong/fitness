@@ -1,5 +1,5 @@
 /**
- * Aggregatie per spiergroep. Puur: geen React, geen Supabase.
+ * Aggregatie per spiergroep. Puur: geen React, geen Firebase.
  *
  * Twee maten, want ze vertellen iets anders:
  * - `sets` telt hoeveel werksets een spiergroep kreeg. Dit is de maat waarop

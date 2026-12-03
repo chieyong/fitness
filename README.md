@@ -7,13 +7,15 @@ spiergroep-aggregatie op een lichaamssilhouet. Nog geen foto-feedback.
 
 ## Opzetten
 
-1. Maak een Supabase-project aan.
-2. Draai in de SQL-editor eerst `supabase/schema.sql`, daarna `supabase/seed.sql`.
-   Bestaat de database al, draai dan de bestanden in `supabase/migrations/` op volgorde.
-3. `cp .env.example .env` en vul `VITE_SUPABASE_URL` en `VITE_SUPABASE_ANON_KEY` in
-   (Project Settings → API).
-4. `npm install` en dan `npm run check` — dat controleert env, tabellen en seed in één keer.
-5. `npm run dev`
+1. Maak een Firebase-project aan (console.firebase.google.com) en daarin:
+   - **Firestore Database** → aanmaken (production mode);
+   - **Authentication** → Sign-in method → **Google** aanzetten;
+   - **Project settings** → Your apps → **Web app** toevoegen.
+2. `cp .env.example .env` en vul de vier `VITE_FIREBASE_*`-waarden in uit de web-app-config.
+3. Zet de toegangsregels live: plak `firestore.rules` in Firestore → Rules → Publish
+   (of `npx firebase-tools deploy --only firestore:rules`).
+4. Gegevens overzetten uit Supabase: zie [Overstap van Supabase](#overstap-van-supabase).
+5. `npm install` en `npm run dev`
 
 Zonder `.env` draait de app ook: dan alleen met demo-gegevens.
 
@@ -23,11 +25,9 @@ Zonder `.env` draait de app ook: dan alleen met demo-gegevens.
 |---|---|
 | `npm run dev` | dev-server op :5173 |
 | `npm run build` | productiebuild naar `dist/` |
-| `npm test` | tests van de datumlogica |
-| `npm run check` | controleert Supabase-verbinding, schema en seed |
-| `npm run smoke` | draait de datalaag tegen Supabase en print het schema |
-| `npm run history` | print de geimporteerde trainingsgeschiedenis |
-| `npm run generate-seed` | genereert `supabase/seed.sql` uit `scripts/source-data.mjs` |
+| `npm test` | tests van de logica en de demo-bron |
+| `npm run migrate` | eenmalig: alle gegevens van Supabase naar Firestore (proefdraai) |
+| `npm run migrate -- --write` | idem, maar schrijft echt |
 
 ## De planningsregel
 
@@ -55,15 +55,15 @@ De app houdt zes sessies vooruit gepland. Dat gebeurt automatisch bij het laden.
 ## Structuur
 
 ```
-supabase/schema.sql   tabellen uit de spec
-supabase/seed.sql     3 schema's × 3 voorbeeldoefeningen (placeholder)
-src/lib/schedule.js   alle datum- en doorschuiflogica — puur, zonder React of Supabase
-src/lib/queries.js    data-toegang
+firestore.rules       wie wat mag: alleen de eigenaar
+src/lib/firebase.js   Firebase-verbinding (auth + Firestore)
+src/lib/schedule.js   alle datum- en doorschuiflogica — puur, zonder React of Firebase
+src/lib/queries.js    data-toegang: stuurt door naar sources/firebase.js of sources/demo.js
 src/screens/Today.js  "wat moet ik vandaag doen"
 tests/                tests op schedule.js
 ```
 
-`schedule.js` is bewust vrij van React en Supabase: de doorschuifregels zijn het enige
+`schedule.js` is bewust vrij van React en Firebase: de doorschuifregels zijn het enige
 niet-triviale stuk in fase 1, en dit maakt ze los testbaar.
 
 ## Inloggen en demo
@@ -82,56 +82,56 @@ demo-bron weigert dat ook zelf (`lockStructure`), zodat het via een directe link
 Ingelogd staat in dezelfde balk met welk account, met een knop om uit te loggen — op elk
 scherm, niet alleen op het scherm van vandaag.
 
-Na inloggen beslist de **database** wie de echte gegevens ziet, niet de app: de functie
-`is_owner()` kijkt of het Google-adres in de tabel `app_owners` staat, en de policies op
-alle tabellen laten alleen die gebruiker door. Anoniem krijgt niets. Een ander
+Na inloggen beslissen de **Firestore-regels** wie de echte gegevens ziet, niet de app:
+`firestore.rules` laat alleen een Google-account door waarvan het adres (in kleine
+letters) als document in de collectie `owners` staat. Anoniem krijgt niets. Een ander
 Google-account kan inloggen, maar ziet de demo met een melding dat het geen toegang heeft.
 Bij twijfel — de controle mislukt — toont de app ook de demo: liever te weinig dan te veel.
 
-Het eigenaarsadres staat bewust niet in de repository. Je voegt het één keer toe in de
-SQL-editor.
+Het eigenaarsadres staat bewust niet in de repository. `npm run migrate -- --write` zet het
+erin (`OWNER_EMAIL`); met de hand kan ook: Firestore → collectie `owners` → document-id =
+je Google-adres in kleine letters, zonder velden.
 
 Schermen weten niet met welke bron ze praten: `src/lib/queries.js` stuurt elke aanroep
-door naar `sources/supabase.js` of `sources/demo.js`, en een test bewaakt dat die twee
+door naar `sources/firebase.js` of `sources/demo.js`, en een test bewaakt dat die twee
 precies dezelfde functies hebben.
+
+### Gegevensmodel in Firestore
+
+Eén collectie per vroegere tabel, met dezelfde veldnamen: `exercises`,
+`workout_templates`, `template_exercises`, `sessions`, `session_exercises`,
+`exercise_logs`, `exercise_feedback` en `schedule_settings` (één document, id `1`).
+Firestore kent geen joins en geen unieke sleutels; daarom voegt `sources/firebase.js`
+koppelingen zelf samen, en hebben sets (`sessie_oefening_setnummer`), feedback en extra
+oefeningen (`sessie_oefening`) een id uit hun sleutel — zo kan er nooit een dubbele
+ontstaan. Sorteren gebeurt in de app, dus er zijn geen extra indexen nodig.
 
 ### Google-login instellen
 
-1. **Google Cloud Console** → APIs & Services → OAuth consent screen: stel het scherm in.
-   Daarna Credentials → Create credentials → OAuth client ID → *Web application*.
-   - Authorized JavaScript origins: je Netlify-adres en `http://localhost:5173`
-   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
-2. **Supabase** → Authentication → Sign In / Providers → Google: aanzetten, Client ID en
-   Client Secret uit stap 1 invullen.
-3. **Supabase** → Authentication → URL Configuration: Site URL is je Netlify-adres; zet
-   bij Redirect URLs zowel dat adres als `http://localhost:5173`.
+1. **Firebase** → Authentication → Sign-in method → Google: aanzetten.
+2. **Firebase** → Authentication → Settings → Authorized domains: voeg je Netlify-adres
+   toe (`localhost` staat er al).
 
-### Volgorde bij het live zetten
+Inloggen gaat via een popup; lukt die niet (geblokkeerd), dan via een redirect.
 
-1. Google en Supabase instellen zoals hierboven — de huidige app merkt daar niets van.
-2. Deze code deployen. Tot stap 3 ziet ook de eigenaar na inloggen nog de demo, want
-   `is_owner()` bestaat dan nog niet en de app valt veilig terug.
-3. `supabase/migrations/003_owner_access.sql` draaien, en direct daarna:
-   `insert into public.app_owners (email) values ('jouw-adres@gmail.com');`
-4. `supabase/migrations/004_exercise_kind.sql` draaien: materiaal en meetwijze per
-   oefening, nodig voor het aanpassen van je schema.
-5. `supabase/migrations/005_feedback_and_videos.sql` draaien: sterren en toelichting per
-   oefening, en de grens van drie video's.
-6. `supabase/migrations/006_schedule_settings.sql` draaien: trainingsdagen en volgorde.
-7. `supabase/migrations/007_exercise_alternatives.sql` en
-   `supabase/migrations/008_session_exercises.sql` draaien: alternatieven, en extra
-   oefeningen bij één sessie.
-8. Inloggen.
+### Overstap van Supabase
 
-Alle migraties zijn veilig opnieuw te draaien: ze controleren zelf wat er al is.
+Eenmalig, met `scripts/migrate-to-firebase.mjs`. Id's blijven gelijk, dus alle
+verwijzingen kloppen. Opnieuw draaien is veilig: het overschrijft dezelfde documenten.
 
-### Beheerscripts
+1. Firebase → Project settings → Service accounts → **Generate new private key**. Bewaar
+   het bestand als `firebase-service-account.json` in de projectmap (staat in `.gitignore`).
+2. Zet in `.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project
+   Settings → API), `GOOGLE_APPLICATION_CREDENTIALS=./firebase-service-account.json` en
+   `OWNER_EMAIL` (je Google-adres).
+3. `npm run migrate` — proefdraai: telt per tabel, schrijft niets.
+4. `npm run migrate -- --write` — zet alles over en maakt jou eigenaar.
+5. Netlify-variabelen vervangen (zie Deploy), opnieuw deployen, inloggen, controleren.
+6. Daarna: de service-account-sleutel en de Supabase-regels uit `.env` weghalen, en het
+   Supabase-project pauzeren of verwijderen.
 
-`npm run check`, `smoke` en `history` gebruikten de anon-sleutel, en die ziet na migratie
-003 niets meer. Zet daarom `SUPABASE_SERVICE_ROLE_KEY` in je lokale `.env` (Supabase →
-Project Settings → API). Die sleutel omzeilt alle toegangsregels: nooit met `VITE_` ervoor,
-nooit in Netlify, nooit committen. De app zelf gebruikt hem niet; Vite geeft alleen
-`VITE_`-variabelen door aan de browser.
+Deze sleutels omzeilen alle toegangsregels: nooit met `VITE_` ervoor, nooit in Netlify,
+nooit committen.
 
 ## Stijl, licht en donker
 
@@ -193,7 +193,7 @@ iconen komen van `vite-plugin-pwa` (zie `vite.config.js`); de iconen staan in
 `public/icons/`, met een maskable-variant voor Android.
 
 De service worker bewaart alleen de app zelf offline: code, stijlen, iconen en het
-lettertype. **Trainingsgegevens van Supabase gaan altijd over het netwerk en komen nooit
+lettertype. **Trainingsgegevens uit Firestore gaan altijd over het netwerk en komen nooit
 in de cache.** De demo werkt daardoor volledig offline; eigen gegevens hebben verbinding
 nodig. Een nieuwe versie wordt op de achtergrond opgehaald en geldt bij de volgende start.
 
@@ -203,13 +203,15 @@ Lukt dat niet, log dan eerst in via Safari.
 
 ## Deploy (Netlify)
 
-`netlify.toml` legt build (`npm run build`) en publicatiemap (`dist`) vast. De twee
-Supabase-variabelen staan er bewust niet in — die horen in **Site configuration →
+`netlify.toml` legt build (`npm run build`) en publicatiemap (`dist`) vast. De vier
+Firebase-variabelen staan er bewust niet in — die horen in **Site configuration →
 Environment variables**:
 
 ```
-VITE_SUPABASE_URL
-VITE_SUPABASE_ANON_KEY
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_APP_ID
 ```
 
 Vite bakt ze tijdens de build in de bundel. Zet je ze later, dan moet je de deploy

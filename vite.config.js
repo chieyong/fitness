@@ -27,8 +27,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Alleen de app zelf offline: code, stijlen, iconen. Trainingsgegevens van
-        // Supabase gaan altijd over het netwerk en komen nooit in de cache.
+        // Alleen de app zelf offline: code, stijlen, iconen. Trainingsgegevens uit
+        // Firestore gaan altijd over het netwerk en komen nooit in de cache.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,

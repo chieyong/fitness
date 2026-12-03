@@ -1,5 +1,5 @@
 /**
- * Logica achter het aanpassen van je schema. Puur: geen React, geen Supabase.
+ * Logica achter het aanpassen van je schema. Puur: geen React, geen Firebase.
  * De schermen vragen hier wat er mag en wat er verandert, en schrijven dat weg.
  */
 

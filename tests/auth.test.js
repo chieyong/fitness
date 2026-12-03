@@ -4,7 +4,7 @@ import { accessFor } from '../src/lib/auth.js';
 
 const session = { user: { email: 'iemand@example.com' } };
 
-test('zonder Supabase-configuratie is alles demo', () => {
+test('zonder Firebase-configuratie is alles demo', () => {
   assert.deepEqual(accessFor({ configured: false, session, owner: true }),
     { mode: 'demo', reason: 'niet-geconfigureerd', email: null });
 });

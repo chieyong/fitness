@@ -1,5 +1,5 @@
 /**
- * Afleidingen uit gelogde sets. Puur: geen React, geen Supabase.
+ * Afleidingen uit gelogde sets. Puur: geen React, geen Firebase.
  * Fase 2 gebruikt hiervan alleen "vorige keer"; de grafieken in fase 3 bouwen
  * op dezelfde functies verder.
  */

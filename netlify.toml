@@ -1,4 +1,4 @@
-# Netlify-configuratie. De Supabase-sleutels staan hier bewust niet in: Vite
+# Netlify-configuratie. De Firebase-sleutels staan hier bewust niet in: Vite
 # bakt ze tijdens de build in de bundel, dus ze horen als build-variabelen in
 # de site-instellingen (Site configuration -> Environment variables).
 

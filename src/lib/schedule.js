@@ -1,5 +1,5 @@
 /**
- * Datum- en doorschuiflogica. Puur: geen React, geen Supabase, geen Date.now().
+ * Datum- en doorschuiflogica. Puur: geen React, geen Firebase, geen Date.now().
  * Datums zijn overal ISO-strings ('2026-09-13') zodat tijdzones nooit een dag
  * kunnen verschuiven.
  *

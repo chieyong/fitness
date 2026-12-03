@@ -1,17 +1,17 @@
 /**
  * De datalaag van de app. Schermen importeren alleen hieruit en weten niet of
- * ze met Supabase of met de demo praten: dat bepaalt de ingelogde gebruiker.
+ * ze met Firebase of met de demo praten: dat bepaalt de ingelogde gebruiker.
  */
-import { supabaseSource } from './sources/supabase.js';
+import { firebaseSource } from './sources/firebase.js';
 import { createDemoSource } from './sources/demo.js';
 import { todayISO } from './schedule.js';
 
-let active = supabaseSource;
-let mode = 'supabase';
+let active = firebaseSource;
+let mode = 'firebase';
 let demo = null;
 let demoLocale = null;
 
-/** 'supabase' voor de eigenaar, 'demo' voor iedereen anders. */
+/** 'firebase' voor de eigenaar, 'demo' voor iedereen anders. */
 export function setDataSource(next, locale = 'nl') {
   if (next === 'demo' && demoLocale !== locale) {
     demo = null;
@@ -27,9 +27,9 @@ export function setDataSource(next, locale = 'nl') {
     });
     active = demo;
   } else {
-    active = supabaseSource;
+    active = firebaseSource;
   }
-  mode = next === 'demo' ? 'demo' : 'supabase';
+  mode = next === 'demo' ? 'demo' : 'firebase';
 }
 
 export function dataMode() {
