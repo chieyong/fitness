@@ -250,7 +250,13 @@ Wil je in een sessie eenmalig iets extra's doen, gebruik dan "+ Extra oefening (
 sessie)" onder de oefeningen. Je kiest uit dezelfde lijst als bij Schema, met een eigen target;
 de oefening krijgt het label "Extra" en werkt verder als elke andere (sets, vorige keer,
 sterren, voortgang). Je workoutschema blijft hetzelfde. Zolang je er nog niets in hebt
-gelogd, haal je haar weg met "Uit deze sessie halen". Vereist **migratie 008**
+gelogd, haal je haar weg met "Uit deze sessie halen".
+
+De workout zelf aanpassen kan ook vanuit een sessie. Bij een extra oefening zet "+ Aan
+workout toevoegen" haar vast in de workout, achteraan en met hetzelfde target. Bij een
+gewone oefening haalt "Uit workout halen" haar uit de workout. Behaalde resultaten
+verdwijnen daarbij nooit: in elke sessie waarin je haar deed, blijft ze staan als extra
+(`src/lib/workoutEdit.js`). In de demo staan deze knoppen uit. Vereist **migratie 008**
 (`session_exercises`); in de demo staat deze knop uit.
 
 ## Schema aanpassen

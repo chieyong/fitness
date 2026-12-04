@@ -5,12 +5,14 @@ import { todayMuscles } from '../lib/todayMuscles.js';
 import { muscleWeights } from '../lib/muscleWeights.js';
 import { exerciseIdsWithAlternatives, resolveSessionItem } from '../lib/alternatives.js';
 import { extraItems } from '../lib/sessionExtras.js';
+import { addExtraToWorkout, removeFromWorkout } from '../lib/workoutEdit.js';
 import { scheduleOptions } from '../lib/scheduleSettings.js';
 import {
   fetchTemplates, fetchSessions, fetchTemplateExercises, fetchLogsForExercises, fetchScheduleSettings,
   fetchFeedbackForExercises, saveFeedback, fetchAllExercises,
   ensureUpcomingSessions, saveSet, deleteSet, setExerciseSkipped,
-  fetchSessionExercises, deleteSessionExercise,
+  fetchSessionExercises, deleteSessionExercise, addSessionExercise,
+  addTemplateExercise, deleteTemplateExercise,
   closeSession, closeStaleSessions, reopenSession, logSessionOnDate, dataMode,
 } from '../lib/queries.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -214,6 +216,32 @@ export default function Today({ onOpenExercise, onAddExtra }) {
     } catch (e) { setError(e.message); }
   }, []);
 
+  // De workout zelf aanpassen vanuit de sessie. Daarna opnieuw laden: zo
+  // toont de sessie precies wat de workout en haar extra's nu zijn.
+  const api = { addTemplateExercise, deleteTemplateExercise, addSessionExercise };
+  const reloadWorkout = useCallback(async () => {
+    const [rows, extraRows] = await Promise.all([fetchTemplateExercises(template.id), fetchSessionExercises(session.id)]);
+    setExercises(rows);
+    setExtras(extraRows);
+  }, [template?.id, session?.id]);
+
+  const handleAddToWorkout = useCallback(async (extraId) => {
+    try {
+      const extra = extras.find((x) => x.id === extraId);
+      await addExtraToWorkout(api, { extra, templateId: template.id, templateRows: exercises });
+      await reloadWorkout();
+    } catch (e) { setError(e.message); }
+  }, [extras, exercises, template?.id, reloadWorkout]);
+
+  const handleRemoveFromWorkout = useCallback(async (rowId) => {
+    try {
+      const row = exercises.find((r) => r.id === rowId);
+      const alternativeId = allExercises.get(row.exercise_id)?.alternative_id ?? null;
+      await removeFromWorkout(api, { row, alternativeId, templateId: template.id, sessions, logs });
+      await reloadWorkout();
+    } catch (e) { setError(e.message); }
+  }, [exercises, allExercises, template?.id, sessions, logs, reloadWorkout]);
+
   const handleSaveSet = useCallback(async (row) => {
     try {
       await saveSet({ ...row, session_id: session.id });
@@ -344,6 +372,9 @@ export default function Today({ onOpenExercise, onAddExtra }) {
                   onSwap={() => item.alternative && setChoices((prev) => new Map(prev).set(item.id, item.alternative.id))}
                   extra={item.extra === true}
                   onRemoveExtra={item.extra && !readOnly && logged.length === 0 ? () => handleRemoveExtra(item.extraId) : null}
+                  // De demo heeft het schema op slot: daar alleen deze sessie.
+                  onAddToWorkout={item.extra && !readOnly && dataMode() !== 'demo' ? () => handleAddToWorkout(item.extraId) : null}
+                  onRemoveFromWorkout={!item.extra && !readOnly && dataMode() !== 'demo' ? () => handleRemoveFromWorkout(item.id) : null}
                 />
               );
             })}
