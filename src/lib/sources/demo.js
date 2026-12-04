@@ -26,7 +26,7 @@ const STRUCTURE = [
 /** Alles wat iets wijzigt, en dus bewaard moet worden. */
 const MUTATORS = [
   ...STRUCTURE, 'ensureUpcomingSessions', 'saveSet', 'deleteSet', 'setExerciseSkipped',
-  'addSessionExercise', 'deleteSessionExercise', 'closeSession', 'closeStaleSessions', 'reopenSession', 'saveSessionNote', 'updateTemplateExercise',
+  'addSessionExercise', 'deleteSessionExercise', 'closeSession', 'closeStaleSessions', 'reopenSession', 'logSessionOnDate', 'saveSessionNote', 'updateTemplateExercise',
   'saveFeedback', 'updateExercise',
 ];
 
@@ -185,6 +185,10 @@ export function createDemoSource({ today, data, storage = null, lockStructure = 
 
     async reopenSession(sessionId) {
       return updateSession(sessionId, { status: 'gepland' });
+    },
+
+    async logSessionOnDate(sessionId, date) {
+      return updateSession(sessionId, { status: 'gepland', actual_date: date });
     },
 
     async saveSessionNote(sessionId, notes) {

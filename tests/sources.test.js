@@ -320,3 +320,23 @@ test('een sessie met sets van gisteren wordt vanzelf afgerond, een lege niet', a
   // Alleen "niet gedaan" aangevinkt telt niet als training.
   assert.equal(after.find((s) => s.id === second.id).status, 'gepland');
 });
+
+test('vergeten training alsnog op een eerdere dag invullen', async () => {
+  const { resolveToday, addDays } = await import('../src/lib/schedule.js');
+  const src = fresh();
+  const sessions = await src.ensureUpcomingSessions(await src.fetchTemplates(), await src.fetchSessions(), today);
+  const next = resolveToday(sessions, today, { today }).current?.session
+    ?? sessions.find((s) => s.status === 'gepland');
+  // Een eerdere dag waarop nog niets gedaan is.
+  let yesterday = addDays(today, -1);
+  while (resolveToday(sessions, yesterday, { today }).done) yesterday = addDays(yesterday, -1);
+
+  const pinned = await src.logSessionOnDate(next.id, yesterday);
+  assert.equal(pinned.status, 'gepland');
+  assert.equal(pinned.actual_date, yesterday);
+
+  const after = await src.fetchSessions();
+  // Gisteren toont nu die workout, invulbaar; vandaag niet meer.
+  assert.equal(resolveToday(after, yesterday, { today }).done?.id, next.id);
+  assert.notEqual(resolveToday(after, today, { today }).current?.session.id, next.id);
+});

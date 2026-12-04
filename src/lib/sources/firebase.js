@@ -227,6 +227,14 @@ function reopenSession(sessionId) {
   return update('sessions', sessionId, { status: 'gepland' });
 }
 
+/**
+ * Een training die je vergat in te vullen alsnog op een eerdere dag zetten. Ze
+ * blijft open (invulbaar) op die dag, en schuift dus niet meer door.
+ */
+function logSessionOnDate(sessionId, date) {
+  return update('sessions', sessionId, { status: 'gepland', actual_date: date });
+}
+
 /** Opmerking bij de hele sessie. */
 function saveSessionNote(sessionId, notes) {
   return update('sessions', sessionId, { notes: notes || null });
@@ -390,6 +398,7 @@ export const firebaseSource = {
   closeSession,
   closeStaleSessions,
   reopenSession,
+  logSessionOnDate,
   saveSessionNote,
   fetchExercise,
   fetchExerciseTemplates,

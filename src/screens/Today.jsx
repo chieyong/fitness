@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { resolveToday, todayISO, closingDate, formatDateShort } from '../lib/schedule.js';
+import { resolveToday, projectSchedule, todayISO, closingDate, formatDateShort } from '../lib/schedule.js';
 import { lastPerformance, previousPerformances, setsFor, feedbackFor, lastFeedback } from '../lib/progress.js';
 import { todayMuscles } from '../lib/todayMuscles.js';
 import { muscleWeights } from '../lib/muscleWeights.js';
@@ -11,7 +11,7 @@ import {
   fetchFeedbackForExercises, saveFeedback, fetchAllExercises,
   ensureUpcomingSessions, saveSet, deleteSet, setExerciseSkipped,
   fetchSessionExercises, deleteSessionExercise,
-  closeSession, closeStaleSessions, reopenSession, dataMode,
+  closeSession, closeStaleSessions, reopenSession, logSessionOnDate, dataMode,
 } from '../lib/queries.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import SessionHeader from '../components/SessionHeader.jsx';
@@ -248,6 +248,20 @@ export default function Today({ onOpenExercise, onAddExtra }) {
     } catch (e) { setError(e.message); }
   }, [session?.id]);
 
+  // Een eerdere dag zonder training: de eerstvolgende open workout kan daar
+  // alsnog ingevuld worden, voor als je wel trainde maar niets invulde.
+  const pastCandidate = useMemo(() => {
+    if (session || date >= today || !sessions.length) return null;
+    return projectSchedule(sessions, today, scheduleOptions(settings))[0]?.session ?? null;
+  }, [session, date, today, sessions, settings]);
+
+  const handleLogPast = useCallback(async () => {
+    try {
+      const updated = await logSessionOnDate(pastCandidate.id, date);
+      setSessions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    } catch (e) { setError(e.message); }
+  }, [pastCandidate?.id, date]);
+
   const handleSaveFeedback = useCallback(async (exerciseId, fields) => {
     try {
       const saved = await saveFeedback({ session_id: session.id, exercise_id: exerciseId, ...fields });
@@ -349,6 +363,12 @@ export default function Today({ onOpenExercise, onAddExtra }) {
             onReopen={handleReopen}
           />
         </>
+      ) : pastCandidate ? (
+        <button type="button" className="today__extra" onClick={handleLogPast}>
+          {t('session.logPast', {
+            workout: templates.find((tpl) => tpl.id === pastCandidate.template_id)?.label ?? '—',
+          })}
+        </button>
       ) : (
         <p className="today__message">
           {t('session.none', {

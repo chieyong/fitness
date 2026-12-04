@@ -56,6 +56,7 @@ export const setExerciseSkipped = (...args) => active.setExerciseSkipped(...args
 export const closeSession = (...args) => active.closeSession(...args);
 export const closeStaleSessions = (...args) => active.closeStaleSessions(...args);
 export const reopenSession = (...args) => active.reopenSession(...args);
+export const logSessionOnDate = (...args) => active.logSessionOnDate(...args);
 export const saveSessionNote = (...args) => active.saveSessionNote(...args);
 export const fetchExercise = (...args) => active.fetchExercise(...args);
 export const fetchExerciseTemplates = (...args) => active.fetchExerciseTemplates(...args);
