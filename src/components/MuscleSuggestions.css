@@ -1,0 +1,11 @@
+.suggest { width: min(420px, 100%); }
+.suggest__title { font-size: var(--text-body); }
+.suggest__intro { padding: 0 var(--space-4); font-size: var(--text-small); color: var(--ink-secondary); }
+.suggest__list { list-style: none; margin: var(--space-3) 0 0; padding: 0 var(--space-4); }
+.suggest__item {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
+  padding: var(--space-3) 0; border-top: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+}
+.suggest__name { font-weight: 600; }
+.suggest__meta { font-size: var(--text-micro); color: var(--ink-tertiary); text-align: right; }
+.suggest__how { padding: var(--space-3) var(--space-4) var(--space-4); font-size: var(--text-micro); color: var(--ink-tertiary); }

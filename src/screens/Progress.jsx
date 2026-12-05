@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   muscleTotals, findMuscle, intensities, sortByMetric, busiestBy, muscleWeeklySeries, roundSets,
 } from '../lib/muscles.js';
@@ -11,6 +11,8 @@ import { fetchAllExercises, fetchAllLogs, fetchSessions } from '../lib/queries.j
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import BodyMap, { RampLegend } from '../components/BodyMap.jsx';
 import MiniLine from '../components/MiniLine.jsx';
+import MuscleSuggestions from '../components/MuscleSuggestions.jsx';
+import { suggestionsFor } from '../lib/suggestions.js';
 import './Progress.css';
 import './Exercise.css';
 
@@ -33,6 +35,9 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
   const [infoOpen, setInfoOpen] = useState(false);
   // Uitleg onder het lichaam: alleen op verzoek, via het i-knopje.
   const [hintOpen, setHintOpen] = useState(false);
+  // Spiergroep zonder activiteit aangetikt: voorstellen voor oefeningen.
+  const [suggest, setSuggest] = useState(null);
+  const closeSuggest = useCallback(() => setSuggest(null), []);
   const infoRef = useRef(null);
 
   // Kiezen voor volume opent de uitleg; terug naar sets sluit hem.
@@ -165,6 +170,7 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
     <main className="page">
 
       <h1 className="exercise__title">{t('progress.title')}</h1>
+      <MuscleSuggestions muscle={suggest} days={days} onClose={closeSuggest} />
       {error && <p className="exercise__meta">{error}</p>}
 
       <div className="filters">
@@ -201,7 +207,7 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
         <>
           <div id="lichaam" ref={bodyRef} className="card body-card">
             <BodyMap intensity={intensity} selected={selected}
-              onSelect={select} valueLabel={valueOf} />
+              onSelect={(m) => (m && !findMuscle(totals, m) && suggestionsFor(m).length ? setSuggest(m) : select(m))} valueLabel={valueOf} />
             <div className="body__legend">
               <RampLegend
                 maxLabel={busiest ? `${valueOf(busiest.muscle)} (${muscleLabel(busiest.muscle, locale)})` : ''} />
