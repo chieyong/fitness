@@ -31,6 +31,8 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
   const [range, setRange] = useState('30');
   const [metric, setMetric] = useState('sets');
   const [infoOpen, setInfoOpen] = useState(false);
+  // Uitleg onder het lichaam: alleen op verzoek, via het i-knopje.
+  const [hintOpen, setHintOpen] = useState(false);
   const infoRef = useRef(null);
 
   // Kiezen voor volume opent de uitleg; terug naar sets sluit hem.
@@ -131,8 +133,11 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
   // oorspronkelijke punt staan.
   const returnTo = useRef(null);
 
-  const select = (m) => {
+  // Vanuit het lichaam scrollt de app naar de spiergroep (anders gebeurt er in
+  // beeld niets); een spiergroep in de lijst klapt gewoon open, op haar plek.
+  const select = (m, { scroll = true } = {}) => {
     const next = m === selected ? null : m;
+    if (!scroll) { returnTo.current = null; onSelectMuscle(next); return; }
     if (next && selected == null) returnTo.current = window.scrollY;
     onSelectMuscle(next);
 
@@ -197,11 +202,23 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
           <div id="lichaam" ref={bodyRef} className="card body-card">
             <BodyMap intensity={intensity} selected={selected}
               onSelect={select} valueLabel={valueOf} />
-            <RampLegend
-              maxLabel={busiest ? `${valueOf(busiest.muscle)} (${muscleLabel(busiest.muscle, locale)})` : ''} />
-            <p className="body__hint">
-              {t('progress.hint')} {t('progress.weighting')} {t('progress.weekly')}
-            </p>
+            <div className="body__legend">
+              <RampLegend
+                maxLabel={busiest ? `${valueOf(busiest.muscle)} (${muscleLabel(busiest.muscle, locale)})` : ''} />
+              <button type="button" className="metric__info" aria-label={t('progress.hintInfo')}
+                aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)}>
+                <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
+                  <circle cx="7" cy="7" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                  <path d="M7 6.2v3.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                  <circle cx="7" cy="4.2" r="0.85" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+            {hintOpen && (
+              <p className="body__hint">
+                {t('progress.hint')} {t('progress.weighting')} {t('progress.weekly')}
+              </p>
+            )}
           </div>
 
           {ranked.map((t) => (
@@ -211,7 +228,7 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
               metric={metric}
               open={t.muscle === selected}
               dimmed={selected != null && t.muscle !== selected}
-              onToggle={() => select(t.muscle)}
+              onToggle={() => select(t.muscle, { scroll: false })}
               // Hele geschiedenis, net als het lijntje per oefening: met alleen de
               // gekozen periode bleef het leeg zolang die geen volle week bevatte.
               series={muscleWeeklySeries(logs, sessions, exercises, t.muscle, { today })}
