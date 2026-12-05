@@ -212,7 +212,9 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
               open={t.muscle === selected}
               dimmed={selected != null && t.muscle !== selected}
               onToggle={() => select(t.muscle)}
-              series={muscleWeeklySeries(logs, sessions, exercises, t.muscle, { from, today })}
+              // Hele geschiedenis, net als het lijntje per oefening: met alleen de
+              // gekozen periode bleef het leeg zolang die geen volle week bevatte.
+              series={muscleWeeklySeries(logs, sessions, exercises, t.muscle, { today })}
               logs={logs}
               sessions={sessions}
               onOpenExercise={onOpenExercise}
