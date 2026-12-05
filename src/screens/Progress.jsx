@@ -7,11 +7,13 @@ import { seriesFor, trend, chartPoints, preferredMetric } from '../lib/progress.
 import { muscleLabel, KNOWN_MUSCLES } from '../lib/muscleLabels.js';
 import { addDays, todayISO, formatDateShort } from '../lib/schedule.js';
 import { formatNumber } from '../lib/input.js';
-import { fetchAllExercises, fetchAllLogs, fetchSessions } from '../lib/queries.js';
+import {
+  fetchAllExercises, fetchAllLogs, fetchSessions, fetchTemplates, fetchAllTemplateExercises,
+} from '../lib/queries.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import BodyMap, { RampLegend } from '../components/BodyMap.jsx';
 import MiniLine from '../components/MiniLine.jsx';
-import MuscleSuggestions from '../components/MuscleSuggestions.jsx';
+import MuscleSheet from '../components/MuscleSheet.jsx';
 import { suggestionsFor } from '../lib/suggestions.js';
 import './Progress.css';
 import './Exercise.css';
@@ -35,9 +37,10 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
   const [infoOpen, setInfoOpen] = useState(false);
   // Uitleg onder het lichaam: alleen op verzoek, via het i-knopje.
   const [hintOpen, setHintOpen] = useState(false);
-  // Spiergroep zonder activiteit aangetikt: voorstellen voor oefeningen.
-  const [suggest, setSuggest] = useState(null);
-  const closeSuggest = useCallback(() => setSuggest(null), []);
+  // Spiergroep op het lichaam aangetikt: details of voorstellen in een venster
+  // onderaan, zodat het scherm niet wegscrollt en het lichaam zichtbaar blijft.
+  const [sheet, setSheet] = useState(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const infoRef = useRef(null);
 
   // Kiezen voor volume opent de uitleg; terug naar sets sluit hem.
@@ -63,6 +66,8 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
   const [exercises, setExercises] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [logs, setLogs] = useState([]);
+  // Welke oefening in welke (actieve) workout staat, voor de voorstellen.
+  const [workoutRows, setWorkoutRows] = useState([]);
   const [status, setStatus] = useState('laden');
   const [error, setError] = useState(null);
   const bodyRef = useRef(null);
@@ -100,10 +105,13 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
     let cancelled = false;
     (async () => {
       try {
-        const [ex, ses, lg] = await Promise.all([
-          fetchAllExercises(), fetchSessions(), fetchAllLogs(),
+        const [ex, ses, lg, tpls, rows] = await Promise.all([
+          fetchAllExercises(), fetchSessions(), fetchAllLogs(), fetchTemplates(), fetchAllTemplateExercises(),
         ]);
         if (cancelled) return;
+        const label = new Map(tpls.map((x) => [x.id, x.label]));
+        setWorkoutRows(rows.filter((r) => label.has(r.template_id))
+          .map((r) => ({ exerciseId: r.exercise_id, label: label.get(r.template_id) })));
         setExercises(ex); setSessions(ses); setLogs(lg); setStatus('klaar');
       } catch (e) {
         if (!cancelled) { setError(e.message); setStatus('fout'); }
@@ -131,30 +139,9 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
     return unit ? `${formatNumber(n)} ${unit}` : t('progress.setsValue', { count: n });
   };
 
-  // Een spiergroep kiezen klapt hem open en brengt je erheen. Nog een keer
-  // tikken klapt hem weer dicht.
-  // Waar je stond voordat je een spiergroep opende: daar keer je bij dichtklappen
-  // rustig naar terug. Wissel je direct naar een andere groep, dan blijft het
-  // oorspronkelijke punt staan.
-  const returnTo = useRef(null);
-
-  // Vanuit het lichaam scrollt de app naar de spiergroep (anders gebeurt er in
-  // beeld niets); een spiergroep in de lijst klapt gewoon open, op haar plek.
-  const select = (m, { scroll = true } = {}) => {
-    const next = m === selected ? null : m;
-    if (!scroll) { returnTo.current = null; onSelectMuscle(next); return; }
-    if (next && selected == null) returnTo.current = window.scrollY;
-    onSelectMuscle(next);
-
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (next) {
-      requestAnimationFrame(() => scrollTo(`spier-${next}`));
-    } else if (returnTo.current != null) {
-      const top = returnTo.current;
-      returnTo.current = null;
-      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
-    }
-  };
+  // Een spiergroep in de lijst klapt open op haar plek; nog een keer tikken
+  // klapt haar dicht. Het scherm scrollt daarbij niet mee.
+  const select = (m) => onSelectMuscle(m === selected ? null : m);
 
   // Binnenkomen via een gedeelde link opent de juiste groep meteen.
   useEffect(() => {
@@ -164,13 +151,29 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
 
   if (status === 'laden') return <main className="page" />;
 
+  const workoutsOf = (exerciseId) => [...new Set(
+    workoutRows.filter((r) => r.exerciseId === exerciseId).map((r) => r.label),
+  )].sort();
+  const sheetTotal = sheet ? findMuscle(totals, sheet) : null;
+  const toggleSheet = (m) => setSheet(m && m !== sheet ? m : null);
+
   const offBody = totals.filter((t) => !KNOWN_MUSCLES.includes(t.muscle));
 
   return (
     <main className="page">
 
       <h1 className="exercise__title">{t('progress.title')}</h1>
-      <MuscleSuggestions muscle={suggest} days={days} onClose={closeSuggest} />
+      <MuscleSheet muscle={sheet} days={days} exercises={exercises} workoutsOf={workoutsOf}
+        value={sheetTotal ? valueOf(sheet) : null} onClose={closeSheet}>
+        {sheetTotal && (
+          <ul className="muscle__list">
+            {sheetTotal.byExercise.map((e) => (
+              <ExerciseLine key={e.exerciseId} entry={e}
+                logs={logs} sessions={sessions} onOpen={() => onOpenExercise(e.exerciseId)} />
+            ))}
+          </ul>
+        )}
+      </MuscleSheet>
       {error && <p className="exercise__meta">{error}</p>}
 
       <div className="filters">
@@ -206,8 +209,11 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
       ) : (
         <>
           <div id="lichaam" ref={bodyRef} className="card body-card">
-            <BodyMap intensity={intensity} selected={selected}
-              onSelect={(m) => (m && !findMuscle(totals, m) && suggestionsFor(m).length ? setSuggest(m) : select(m))} valueLabel={valueOf} />
+            <BodyMap intensity={intensity} selected={sheet}
+              onSelect={(m) => {
+                // Hoofd en nek: geen oefeningen, dan ook geen venster.
+                if (!m || m === sheet || findMuscle(totals, m) || suggestionsFor(m).length) toggleSheet(m ?? sheet);
+              }} valueLabel={valueOf} />
             <div className="body__legend">
               <RampLegend
                 maxLabel={busiest ? `${valueOf(busiest.muscle)} (${muscleLabel(busiest.muscle, locale)})` : ''} />
@@ -234,7 +240,7 @@ export default function Progress({ muscle, onSelectMuscle, onOpenExercise }) {
               metric={metric}
               open={t.muscle === selected}
               dimmed={selected != null && t.muscle !== selected}
-              onToggle={() => select(t.muscle, { scroll: false })}
+              onToggle={() => select(t.muscle)}
               // Hele geschiedenis, net als het lijntje per oefening: met alleen de
               // gekozen periode bleef het leeg zolang die geen volle week bevatte.
               series={muscleWeeklySeries(logs, sessions, exercises, t.muscle, { today })}

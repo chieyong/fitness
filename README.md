@@ -369,9 +369,15 @@ staand venster. Sluiten met de knop, Escape of een tik ernaast.
 
 "Voortgang" opent met het lichaamssilhouet. Daaronder staat elke spiergroep als een
 ingeklapte regel met een sparkline en het totaal — je ziet het verloop dus zonder iets
-open te klappen. Tik een spiergroep aan (op het silhouet of op de regel zelf) en de
-pagina schuift erheen en klapt de oefeningen uit; er staat er één tegelijk open. Nog een
-keer tikken klapt hem geanimeerd in en brengt je rustig terug naar waar je stond.
+open te klappen. Tik een regel aan en ze klapt de oefeningen uit, op haar plek; er staat
+er één tegelijk open. Het scherm scrollt daarbij niet.
+
+Tik je een spier aan op het silhouet, dan verschijnt onderaan een compact venster en blijft
+het lichaam in beeld. Bij een getrainde spiergroep staan daarin de oefeningen met hun
+verloop. Heb je in de gekozen periode niets voor die spier gedaan, dan stelt het venster
+oefeningen uit de bibliotheek voor (hoofdspier eerst), met per oefening in welke workout ze
+al staat. Een andere spier aantikken wisselt de inhoud; dezelfde nog eens, ✕ of Escape sluit.
+Uitleg over de cijfers staat achter het ⓘ-knopje naast de kleurbalk.
 
 Per oefening: een sparkline, waar je nu staat en het verschil sinds de eerste keer. Tik
 de oefening aan voor de volledige grafieken en een tabel met alle sets. Tijdgebaseerde

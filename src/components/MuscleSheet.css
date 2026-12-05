@@ -1,0 +1,74 @@
+.sheet {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--tabbar-h) + var(--space-3) + env(safe-area-inset-bottom));
+  z-index: 30;
+  max-width: 520px;
+  margin: 0 auto;
+  max-height: 36vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
+  animation: sheet-in 180ms ease;
+}
+
+@keyframes sheet-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.sheet__title { flex: 1; font-weight: 700; text-transform: capitalize; }
+.sheet__value { font-size: var(--text-small); color: var(--ink-secondary); }
+
+.sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9px;
+  color: var(--ink-secondary);
+  background: var(--inset);
+}
+
+.sheet__body { overflow-y: auto; padding: 0 var(--space-4) var(--space-3); }
+
+.sheet__intro { font-size: var(--text-micro); color: var(--ink-secondary); }
+.sheet__list { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+
+.sheet__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.sheet__main { display: flex; flex-direction: column; min-width: 0; }
+.sheet__name { font-weight: 600; font-size: var(--text-small); }
+.sheet__meta { font-size: var(--text-micro); color: var(--ink-tertiary); }
+
+.sheet__tag {
+  flex: none;
+  font-size: var(--text-micro);
+  color: var(--ink-tertiary);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--inset);
+}
+.sheet__tag--in { color: var(--accent); font-weight: 600; }
+
+.sheet__how { margin-top: var(--space-2); font-size: var(--text-micro); color: var(--ink-tertiary); }
+
+/* Getrainde spiergroep: dezelfde oefeningregels als in de lijst, maar compacter. */
+.sheet .muscle__list { margin: 0; padding: 0; }
+.sheet .line { padding: var(--space-2) 0; gap: var(--space-3); }
