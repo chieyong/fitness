@@ -256,7 +256,15 @@ De workout zelf aanpassen kan ook vanuit een sessie. Bij een extra oefening zet 
 workout toevoegen" haar vast in de workout, achteraan en met hetzelfde target. Bij een
 gewone oefening haalt "Uit workout halen" haar uit de workout. Behaalde resultaten
 verdwijnen daarbij nooit: in elke sessie waarin je haar deed, blijft ze staan als extra
-(`src/lib/workoutEdit.js`). In de demo staan deze knoppen uit. Vereist **migratie 008**
+(`src/lib/workoutEdit.js`). In de demo staan deze knoppen uit.
+
+Doe je een oefening uit je workout steeds niet? "Vervangen door alternatief" (met "{n}× niet
+gedaan" ervoor als je haar oversloeg) opent onderaan een venster met vergelijkbare
+oefeningen uit de bibliotheek: ze delen een hoofdspier, meest vergelijkbaar eerst. Kies
+eerst het materiaal: alles, losse gewichten, machine of kabel, of zonder hulpmiddelen.
+De gekozen oefening komt op dezelfde plek in de workout, met hetzelfde target als de
+meetwijze gelijk is. De oude gaat eruit zoals bij "Uit workout halen": haar resultaten
+blijven bewaard. Vereist **migratie 008**
 (`session_exercises`); in de demo staat deze knop uit.
 
 ## Schema aanpassen

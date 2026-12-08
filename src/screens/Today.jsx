@@ -5,14 +5,16 @@ import { todayMuscles } from '../lib/todayMuscles.js';
 import { muscleWeights } from '../lib/muscleWeights.js';
 import { exerciseIdsWithAlternatives, resolveSessionItem } from '../lib/alternatives.js';
 import { extraItems } from '../lib/sessionExtras.js';
-import { addExtraToWorkout, removeFromWorkout } from '../lib/workoutEdit.js';
+import { addExtraToWorkout, removeFromWorkout, replaceInWorkout, skipCount } from '../lib/workoutEdit.js';
+import { catalogName, defaultTarget, targetColumns, measureOf } from '../lib/editor.js';
+import ReplaceSheet from '../components/ReplaceSheet.jsx';
 import { scheduleOptions } from '../lib/scheduleSettings.js';
 import {
   fetchTemplates, fetchSessions, fetchTemplateExercises, fetchLogsForExercises, fetchScheduleSettings,
   fetchFeedbackForExercises, saveFeedback, fetchAllExercises,
   ensureUpcomingSessions, saveSet, deleteSet, setExerciseSkipped,
   fetchSessionExercises, deleteSessionExercise, addSessionExercise,
-  addTemplateExercise, deleteTemplateExercise,
+  addTemplateExercise, deleteTemplateExercise, createExercise,
   closeSession, closeStaleSessions, reopenSession, logSessionOnDate, dataMode,
 } from '../lib/queries.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -218,7 +220,10 @@ export default function Today({ onOpenExercise, onAddExtra }) {
 
   // De workout zelf aanpassen vanuit de sessie. Daarna opnieuw laden: zo
   // toont de sessie precies wat de workout en haar extra's nu zijn.
-  const api = { addTemplateExercise, deleteTemplateExercise, addSessionExercise };
+  const api = { addTemplateExercise, deleteTemplateExercise, addSessionExercise, createExercise };
+  // Welke workout-oefening je aan het vervangen bent (id van de koppeling).
+  const [replacing, setReplacing] = useState(null);
+  const closeReplace = useCallback(() => setReplacing(null), []);
   const reloadWorkout = useCallback(async () => {
     const [rows, extraRows] = await Promise.all([fetchTemplateExercises(template.id), fetchSessionExercises(session.id)]);
     setExercises(rows);
@@ -241,6 +246,31 @@ export default function Today({ onOpenExercise, onAddExtra }) {
       await reloadWorkout();
     } catch (e) { setError(e.message); }
   }, [exercises, allExercises, template?.id, sessions, logs, reloadWorkout]);
+
+  // Vervangen: zelfde meetwijze (tijd of herhalingen) houdt het target; anders
+  // een redelijk begin-target voor de nieuwe oefening, met hetzelfde aantal sets.
+  const handleReplace = useCallback(async (entry, existing) => {
+    try {
+      const row = exercises.find((r) => r.id === replacing);
+      const oldMeasure = measureOf(row, allExercises.get(row.exercise_id));
+      const newMeasure = existing?.measure ?? entry.measure;
+      const timed = (m) => m === 'tijd';
+      const target = timed(oldMeasure) === timed(newMeasure)
+        ? {
+          target_sets: row.target_sets, target_reps_min: row.target_reps_min, target_reps_max: row.target_reps_max,
+          target_seconds: row.target_seconds, target_seconds_max: row.target_seconds_max, target_note: row.target_note,
+        }
+        : { ...targetColumns(newMeasure, defaultTarget(newMeasure)), target_sets: row.target_sets };
+      await replaceInWorkout(api, {
+        row, entry, existing, name: catalogName(entry, locale), target,
+        templateId: template.id, sessions, logs,
+      });
+      setReplacing(null);
+      const all = await fetchAllExercises();
+      setAllExercises(new Map(all.map((e) => [e.id, e])));
+      await reloadWorkout();
+    } catch (e) { setError(e.message); }
+  }, [exercises, replacing, allExercises, template?.id, sessions, logs, locale, reloadWorkout]);
 
   const handleSaveSet = useCallback(async (row) => {
     try {
@@ -374,6 +404,8 @@ export default function Today({ onOpenExercise, onAddExtra }) {
                   onRemoveExtra={item.extra && !readOnly && logged.length === 0 ? () => handleRemoveExtra(item.extraId) : null}
                   // De demo heeft het schema op slot: daar alleen deze sessie.
                   onAddToWorkout={item.extra && !readOnly && dataMode() !== 'demo' ? () => handleAddToWorkout(item.extraId) : null}
+                  onReplace={!item.extra && !readOnly && dataMode() !== 'demo' ? () => setReplacing(item.id) : null}
+                  skippedCount={skipCount(logs, item.exercise_id)}
                   onRemoveFromWorkout={!item.extra && !readOnly && dataMode() !== 'demo' ? () => handleRemoveFromWorkout(item.id) : null}
                 />
               );
@@ -428,6 +460,11 @@ export default function Today({ onOpenExercise, onAddExtra }) {
       </button>
       <Tour steps={steps} open={tourOpen} onClose={closeTour} />
       <VideoModal video={video} onClose={closeVideo} />
+      <ReplaceSheet
+        exercise={replacing ? allExercises.get(exercises.find((r) => r.id === replacing)?.exercise_id) ?? null : null}
+        exercises={[...allExercises.values()]}
+        skipped={replacing ? skipCount(logs, exercises.find((r) => r.id === replacing)?.exercise_id) : 0}
+        onChoose={handleReplace} onClose={closeReplace} />
     </main>
   );
 }

@@ -72,3 +72,10 @@
 /* Getrainde spiergroep: dezelfde oefeningregels als in de lijst, maar compacter. */
 .sheet .muscle__list { margin: 0; padding: 0; }
 .sheet .line { padding: var(--space-2) 0; gap: var(--space-3); }
+
+/* Vervangen: iets hoger, met materiaalkeuze. */
+.sheet--tall { max-height: 60vh; }
+.sheet__title--plain { text-transform: none; }
+.sheet__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
+.sheet__item--button { width: 100%; text-align: left; background: none; }
+.sheet__item--button:disabled { opacity: 0.5; }

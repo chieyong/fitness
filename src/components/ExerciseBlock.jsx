@@ -27,7 +27,7 @@ export default function ExerciseBlock({
   open, onToggleOpen, onSaveSet, onDeleteSet, onToggleSkip, onOpen,
   feedback, previousFeedback, onSaveFeedback, onPlayVideo,
   alternative, swapped, canSwap, onSwap, extra = false, onRemoveExtra = null,
-  onAddToWorkout = null, onRemoveFromWorkout = null,
+  onAddToWorkout = null, onRemoveFromWorkout = null, onReplace = null, skippedCount = 0,
 }) {
   const exercise = item.exercise;
   const { t, locale } = useI18n();
@@ -282,6 +282,13 @@ export default function ExerciseBlock({
         <button type="button" className="block__link block__remove-extra" disabled={busy === 'workout'}
           onClick={async () => { setBusy('workout'); try { await onAddToWorkout(); } finally { setBusy(null); } }}>
           {t('block.addToWorkout')}
+        </button>
+      )}
+      {onReplace && (
+        <button type="button" className="block__link block__remove-extra block__replace" onClick={onReplace}>
+          {skippedCount > 0
+            ? t('block.replaceSkipped', { count: skippedCount })
+            : t('block.replace')}
         </button>
       )}
       {onRemoveFromWorkout && (

@@ -44,3 +44,27 @@ export async function removeFromWorkout(api, { row, alternativeId = null, templa
   await api.deleteTemplateExercise(row.id);
   return keep.size;
 }
+
+/** In hoeveel sessies deze oefening op "niet gedaan" stond. */
+export function skipCount(logs, exerciseId) {
+  const perSession = new Map();
+  for (const l of logs) {
+    if (l.exercise_id !== exerciseId) continue;
+    perSession.set(l.session_id, (perSession.get(l.session_id) ?? true) && Boolean(l.skipped));
+  }
+  return [...perSession.values()].filter(Boolean).length;
+}
+
+/**
+ * Een oefening in de workout vervangen door een andere uit de bibliotheek, op
+ * dezelfde plek. Bestaat die al in je bibliotheek, dan dezelfde (de geschiedenis
+ * loopt door); anders wordt ze aangemaakt. De oude oefening gaat eruit zoals bij
+ * removeFromWorkout: haar resultaten blijven zichtbaar in hun sessies.
+ */
+export async function replaceInWorkout(api, { row, entry, existing, name, target, templateId, sessions, logs }) {
+  const exercise = existing ?? await api.createExercise({
+    name, muscle_groups: entry.muscles, equipment: entry.equipment, measure: entry.measure, catalog_key: entry.key,
+  });
+  await removeFromWorkout(api, { row, templateId, sessions, logs });
+  return api.addTemplateExercise({ template_id: templateId, exercise_id: exercise.id, position: row.position ?? 0, ...target });
+}

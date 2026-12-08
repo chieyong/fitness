@@ -147,3 +147,22 @@ export function resolveSessionItem(item, { exercisesById, session, date, logs, s
   }
   return { ...item, alternative: { id: alt.id, name: alt.name }, swapped: false };
 }
+
+/**
+ * Vervangers uit de bibliotheek voor een oefening die je niet meer wilt doen:
+ * ze delen een hoofdspier, meest vergelijkbaar eerst, eventueel alleen met
+ * bepaald materiaal ('losse-gewichten', 'machine', 'zonder').
+ */
+export function replacementsFor(exercise, { catalog = [], equipment = null, limit = 6 } = {}) {
+  if (!exercise) return [];
+  const primaries = [...muscleWeights(exercise)].filter(([, w]) => w >= 1).map(([m]) => m);
+  return catalog
+    .filter((entry) => !sameAsCatalog(exercise, entry))
+    .filter((entry) => !equipment || entry.equipment === equipment)
+    .map((entry) => ({ entry, weights: muscleWeights(asExercise(entry)) }))
+    .filter(({ weights }) => primaries.some((m) => (weights.get(m) ?? 0) >= 0.5))
+    .map(({ entry }) => ({ entry, score: similarity(exercise, asExercise(entry)) }))
+    .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+    .slice(0, limit)
+    .map(({ entry }) => entry);
+}
